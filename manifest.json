@@ -1,6 +1,6 @@
 {
-  "name": "Adhyayan Classes — VIGYANAM",
-  "short_name": "Adhyayan",
+  "name": "VIGYANAM",
+  "short_name": "VIGYANAM",
   "description": "Class 11 & 12 Study Platform — PHY, CHEM, BIO, MATHS, ENG",
   "start_url": "./index.html",
   "scope": "./",
