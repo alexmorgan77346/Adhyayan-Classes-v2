@@ -506,11 +506,4 @@ window.adminDeleteCode    = window.adminDeleteCode || function(){};
 
 // ── Auth integration: expose internals ───────────────────────
 window.pdfCardHTML     = pdfCardHTML;
-window.renderPDFPanels = renderPDFPanels;
-
-Object.defineProperty(window, 'currentSubject', {
-  get: () => currentSubject, set: (v) => { currentSubject = v; }, configurable: true
-});
-Object.defineProperty(window, 'currentSection', {
-  get: () => currentSection, set: (v) => { currentSection = v; }, configurable: true
-});
+window.renderPDFPanels = rende
