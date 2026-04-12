@@ -1,9 +1,10 @@
 /* ==========================================
    ADHYAYAN CLASSES — sw.js  (Service Worker)
-   v9 — Fast offline, stale-while-revalidate
+   v10 — Fixed clone errors, PDF offline cache
    ========================================== */
 
 const CACHE_NAME = 'adhyayan-v10';
+const PDF_CACHE  = 'adhyayan-pdfs-v1';
 
 const PRECACHE = [
   './',
@@ -24,9 +25,7 @@ self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => Promise.allSettled(
-        PRECACHE.map(url =>
-          cache.add(url).catch(e => console.warn('Precache miss:', url, e))
-        )
+        PRECACHE.map(url => cache.add(url).catch(e => console.warn('Precache miss:', url, e)))
       ))
       .then(() => self.skipWaiting())
   );
@@ -34,9 +33,11 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then(keys => Promise.all(
+        keys.filter(k => k !== CACHE_NAME && k !== PDF_CACHE).map(k => caches.delete(k))
+      ))
+      .then(() => self.clients.claim())
   );
 });
 
@@ -44,7 +45,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET') return;
 
-  // Firebase Auth/Firestore API — never intercept
+  // Never intercept Firebase Auth / Firestore API
   if (
     url.hostname.includes('identitytoolkit.googleapis.com') ||
     url.hostname.includes('securetoken.googleapis.com') ||
@@ -52,74 +53,66 @@ self.addEventListener('fetch', event => {
     (url.hostname.includes('googleapis.com') && url.pathname.includes('firestore'))
   ) return;
 
-  // PDF files — network-first, cache fallback
-  if (url.pathname.endsWith('.pdf')) {
+  // Firebase Storage — cache-first, strip token from cache key
+  if (
+    url.hostname.includes('firebasestorage.googleapis.com') ||
+    url.hostname.includes('firebasestorage.app')
+  ) {
+    const cacheKey = url.origin + url.pathname;
     event.respondWith(
-      fetch(event.request)
-        .then(res => {
-          if (res.ok) caches.open(CACHE_NAME).then(c => c.put(event.request, res.clone()));
+      caches.open(PDF_CACHE).then(async cache => {
+        const cached = await cache.match(cacheKey);
+        if (cached) return cached;
+        try {
+          const res = await fetch(event.request);
+          if (res.ok && res.status === 200) cache.put(cacheKey, res.clone());
           return res;
-        })
-        .catch(() => caches.match(event.request).then(cached => cached ||
-          new Response(
-            '<html><body style="font-family:sans-serif;text-align:center;padding:3rem"><h2>📄 PDF Offline नहीं है</h2><p>यह PDF cached नहीं है। Online होने पर खोलें।</p></body></html>',
+        } catch(e) {
+          return new Response(
+            `<html><body style="font-family:sans-serif;text-align:center;padding:3rem;background:#1a1810;color:#f0ebe2"><div style="font-size:3rem;margin-bottom:1rem">📄</div><h2 style="color:#e8611a">PDF Offline नहीं है</h2><p style="color:#a89e90">यह PDF cache नहीं हुई।<br>Online होने पर एक बार खोलें।</p></body></html>`,
             { headers: { 'Content-Type': 'text/html' } }
-          )
-        ))
+          );
+        }
+      })
     );
     return;
   }
 
-  // App shell (HTML/CSS/JS/JSON) — stale-while-revalidate
+  // App shell — stale-while-revalidate
   if (
     url.pathname.endsWith('.html') || url.pathname.endsWith('.css') ||
     url.pathname.endsWith('.js')   || url.pathname.endsWith('.json') ||
-    url.pathname === '/' || url.pathname.endsWith('/')
+    url.pathname === '/'           || url.pathname.endsWith('/')
   ) {
     event.respondWith(
       caches.open(CACHE_NAME).then(cache =>
         cache.match(event.request).then(cached => {
-          const fetchPromise = fetch(event.request).then(res => {
+          const networkFetch = fetch(event.request).then(res => {
             if (res && res.status === 200 && res.type !== 'opaque') cache.put(event.request, res.clone());
             return res;
           }).catch(() => null);
-          return cached || fetchPromise || caches.match('./index.html');
+          return cached || networkFetch || caches.match('./index.html');
         })
       )
     );
     return;
   }
 
-  // CDN/Firebase SDK/Fonts — cache-first
+  // CDN / Firebase SDK / Fonts — cache-first
   if (
-    url.hostname.includes('gstatic.com') || url.hostname.includes('cdnjs.cloudflare.com') ||
-    url.hostname.includes('fonts.googleapis.com') || url.hostname.includes('fonts.gstatic.com')
+    url.hostname.includes('gstatic.com')         ||
+    url.hostname.includes('cdnjs.cloudflare.com') ||
+    url.hostname.includes('fonts.googleapis.com') ||
+    url.hostname.includes('fonts.gstatic.com')
   ) {
     event.respondWith(
-      caches.match(event.request).then(cached => {
+      caches.open(CACHE_NAME).then(async cache => {
+        const cached = await cache.match(event.request);
         if (cached) return cached;
-        return fetch(event.request).then(res => {
-          if (res && res.status === 200) caches.open(CACHE_NAME).then(c => c.put(event.request, res.clone()));
-          return res;
-        });
+        const res = await fetch(event.request);
+        if (res && res.status === 200) cache.put(event.request, res.clone());
+        return res;
       })
-    );
-    return;
-  }
-
-  // Firebase Storage PDFs — serve from adhyayan-pdfs-v1 cache when offline
-  if (url.hostname.includes('firebasestorage.googleapis.com') ||
-      url.hostname.includes('firebasestorage.app')) {
-    event.respondWith(
-      fetch(event.request)
-        .then(res => res)
-        .catch(() => caches.open('adhyayan-pdfs-v1')
-          .then(c => c.match(event.request))
-          .then(cached => cached || new Response(
-            '<html><body style="font-family:sans-serif;text-align:center;padding:3rem"><h2>📄 PDF Offline नहीं है</h2><p>यह PDF cached नहीं है। Online होने पर खोलें।</p></body></html>',
-            { headers: { 'Content-Type': 'text/html' } }
-          ))
-        )
     );
     return;
   }
@@ -134,4 +127,19 @@ self.addEventListener('fetch', event => {
       })
       .catch(() => caches.match(event.request).then(c => c || caches.match('./index.html')))
   );
+});
+
+// Message from page: cache a specific PDF URL
+self.addEventListener('message', event => {
+  if (event.data?.type === 'CACHE_PDF' && event.data.url) {
+    const rawUrl = event.data.url;
+    const cacheKey = new URL(rawUrl).origin + new URL(rawUrl).pathname;
+    caches.open(PDF_CACHE).then(async cache => {
+      if (await cache.match(cacheKey)) return;
+      try {
+        const res = await fetch(rawUrl);
+        if (res.ok) cache.put(cacheKey, res.clone());
+      } catch(e) {}
+    });
+  }
 });
