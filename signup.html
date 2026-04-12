@@ -288,7 +288,12 @@
       }
     } catch(err) {
       spin.classList.remove('show'); txt.textContent = 'Account बनाएं →'; btn.disabled = false;
-      showMsg('Code verify नहीं हो पाया। Network check करें।'); return;
+      if (err.code === 'permission-denied' || err.message?.includes('permission')) {
+        showMsg('Firebase rules update करें — inviteCodes read permission नहीं है।');
+      } else {
+        showMsg('Code verify नहीं हो पाया: ' + (err.code || err.message));
+      }
+      return;
     }
 
     txt.textContent = 'Creating…';
