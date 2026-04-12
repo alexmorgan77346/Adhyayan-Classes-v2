@@ -361,6 +361,9 @@ function closeSidebar() {
 }
 
 // ── PDF Viewer (iframe + Google Docs) ────────────────────────
+// SW caches Firebase Storage PDFs automatically on first open.
+// Google Docs viewer renders them without CORS issues.
+
 let _pdfCurrentHref = '';
 
 function _pdfEl(id) { return document.getElementById(id); }
@@ -369,73 +372,43 @@ function openPdfViewer(href, title, e) {
   if (e) e.preventDefault();
   _pdfCurrentHref = href;
 
-  // Title only (no subtitle)
   _pdfEl('pdfViewerTitle').textContent = title || 'PDF';
 
-  // Download btn → opens Firebase URL directly in new tab
-  // (CORS prevents <a download> from working cross-origin)
   const dlBtn = _pdfEl('pdfDownloadBtn');
   if (dlBtn) { dlBtn.href = href; dlBtn.removeAttribute('download'); }
-
   _pdfEl('pdfViewerExtLink').href = href;
   _pdfEl('pdfErrLink').href       = href;
 
-  // Show viewer
   _pdfEl('pdfViewerWrap').classList.add('open');
   document.body.style.overflow = 'hidden';
 
-  // States
   _pdfEl('pdfLoading').style.display   = 'flex';
   _pdfEl('pdfIframe').style.display    = 'none';
   _pdfEl('pdfLoadError').style.display = 'none';
 
-  const iframe = _pdfEl('pdfIframe');
-  iframe.src   = '';
+  const iframe    = _pdfEl('pdfIframe');
+  iframe.src      = '';
 
-  // Check if we have this PDF cached offline
-  const CACHE = 'adhyayan-pdfs-v1';
-  caches.open(CACHE).then(cache => cache.match(href)).then(cached => {
-    if (cached) {
-      // Serve from cache — use blob URL so iframe can render it
-      cached.blob().then(blob => {
-        const blobUrl = URL.createObjectURL(blob);
-        _loadIframe(iframe, blobUrl, true);
-      });
-    } else {
-      // Online — use Google Docs viewer
-      const viewerUrl = `https://docs.google.com/viewer?url=${encodeURIComponent(href)}&embedded=true`;
-      _loadIframe(iframe, viewerUrl, false);
-    }
-  }).catch(() => {
-    const viewerUrl = `https://docs.google.com/viewer?url=${encodeURIComponent(href)}&embedded=true`;
-    _loadIframe(iframe, viewerUrl, false);
-  });
+  // Always use Google Docs viewer — SW caches the underlying Firebase URL
+  const viewerUrl = `https://docs.google.com/viewer?url=${encodeURIComponent(href)}&embedded=true`;
+  _loadIframe(iframe, viewerUrl);
 }
 
-let _blobUrlToRevoke = null;
-
-function _loadIframe(iframe, src, isBlob) {
-  if (_blobUrlToRevoke) { URL.revokeObjectURL(_blobUrlToRevoke); _blobUrlToRevoke = null; }
-  if (isBlob) _blobUrlToRevoke = src;
-
-  // Google Docs viewer fires onload even on "PDF not available" page,
-  // so we just trust it loaded and show after a short delay
+function _loadIframe(iframe, src) {
   let shown = false;
   const show = () => {
     if (shown) return; shown = true;
     _pdfEl('pdfLoading').style.display = 'none';
     iframe.style.display = 'block';
   };
-
-  // Timeout fallback for error state
   const timeout = setTimeout(() => {
     if (!shown) {
+      shown = true;
       _pdfEl('pdfLoading').style.display   = 'none';
       _pdfEl('pdfLoadError').style.display = 'flex';
     }
   }, 15000);
-
-  iframe.onload = () => { clearTimeout(timeout); setTimeout(show, isBlob ? 0 : 400); };
+  iframe.onload = () => { clearTimeout(timeout); setTimeout(show, 400); };
   iframe.src    = src;
 }
 
@@ -445,7 +418,6 @@ function closePdfViewer() {
   setTimeout(() => {
     const iframe = _pdfEl('pdfIframe');
     if (iframe) { iframe.src = ''; iframe.style.display = 'none'; }
-    if (_blobUrlToRevoke) { URL.revokeObjectURL(_blobUrlToRevoke); _blobUrlToRevoke = null; }
     _pdfEl('pdfLoading').style.display   = 'flex';
     _pdfEl('pdfLoadError').style.display = 'none';
   }, 350);
@@ -506,4 +478,11 @@ window.adminDeleteCode    = window.adminDeleteCode || function(){};
 
 // ── Auth integration: expose internals ───────────────────────
 window.pdfCardHTML     = pdfCardHTML;
-window.renderPDFPanels = rende
+window.renderPDFPanels = renderPDFPanels;
+
+Object.defineProperty(window, 'currentSubject', {
+  get: () => currentSubject, set: (v) => { currentSubject = v; }, configurable: true
+});
+Object.defineProperty(window, 'currentSection', {
+  get: () => currentSection, set: (v) => { currentSection = v; }, configurable: true
+});
