@@ -3,7 +3,7 @@
    v9 — Fast offline, stale-while-revalidate
    ========================================== */
 
-const CACHE_NAME = 'adhyayan-v9';
+const CACHE_NAME = 'adhyayan-v10';
 
 const PRECACHE = [
   './',
