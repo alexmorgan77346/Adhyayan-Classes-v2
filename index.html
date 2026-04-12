@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light" data-lang="hi">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+  <title>Adhyayan Classes</title>
+  <link rel="manifest" href="manifest.json"/>
+  <meta name="theme-color" id="themeColorMeta" content="#f6f4ef"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+  <meta name="apple-mobile-web-app-title" content="Adhyayan"/>
+  <link rel="apple-touch-icon" href="icons/icon-192.png"/>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    /* ── Auth additions ── */
+    #authGuard{position:fixed;inset:0;z-index:10000;background:var(--bg);display:flex;align-items:center;justify-content:center;transition:opacity .3s}
+    #authGuard.hidden{opacity:0;pointer-events:none;visibility:hidden}
+    .ag-inner{text-align:center}
+    .ag-logo{font-family:'DM Serif Display',serif;font-size:3.5rem;color:#e8611a;animation:pulse 1.2s ease-in-out infinite alternate}
+    @keyframes pulse{from{transform:scale(.92);opacity:.7}to{transform:scale(1.06);opacity:1}}
+    .ag-txt{font-size:.9rem;font-weight:600;margin-top:.5rem;color:#544e44}
+    .auth-user-badge{display:flex;align-items:center;gap:.4rem;padding:.28rem .65rem;border-radius:9px;background:var(--surface2);border:1.5px solid var(--border);font-size:.75rem;max-width:160px;overflow:hidden}
+    .auth-avatar{width:22px;height:22px;background:var(--accent);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;flex-shrink:0}
+    .auth-role-tag{font-size:.7rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .role-admin{color:#c88a00}.role-student{color:var(--accent)}
+    .logout-btn{color:var(--text2)!important}
+    .logout-btn:hover{color:#e53935!important;border-color:#e53935!important;background:#fdecea!important}
+    .btn-lock-toggle{flex-shrink:0;padding:.35rem .65rem;border-radius:8px;border:1.5px solid var(--border2);background:var(--surface2);font-size:.7rem;font-weight:700;color:var(--text2);transition:all .2s;white-space:nowrap;margin-left:.3rem}
+    .btn-lock-toggle.locked{border-color:#e53935;background:#fdecea;color:#e53935}
+    .pdf-card.is-locked{opacity:.65}
+    .pdf-card.is-locked .btn-open{pointer-events:none;background:var(--surface3)!important;color:var(--text3)!important;border-color:var(--border)!important;cursor:not-allowed}
+    .lock-badge{display:inline-flex;align-items:center;gap:.2rem;background:#fdecea;color:#e53935;border-radius:5px;font-size:.62rem;font-weight:700;padding:.1rem .38rem;margin-left:.25rem;vertical-align:middle}
+
+    /* ── Upload button in panel header ── */
+    .panel-upload-btn{padding:.28rem .75rem;border-radius:8px;border:1.5px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:.72rem;font-weight:700;cursor:pointer;transition:all .18s;white-space:nowrap;margin-left:auto;}
+    .panel-upload-btn:hover{background:var(--accent);color:#fff;}
+
+    /* ── Video cards ── */
+    .video-list{display:flex;flex-direction:column;gap:.65rem;padding:.2rem 0;}
+    .video-card{display:flex;align-items:center;gap:.85rem;padding:.8rem;background:var(--surface2);border:1.5px solid var(--border);border-radius:14px;animation:fadeUp .35s both;}
+    .video-thumb-wrap{position:relative;flex-shrink:0;width:90px;height:58px;border-radius:8px;overflow:hidden;background:#000;cursor:pointer;}
+    .video-thumb{width:100%;height:100%;object-fit:cover;display:block;}
+    .video-play-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);color:#fff;font-size:1.4rem;transition:background .18s;cursor:pointer;}
+    .video-play-overlay:hover{background:rgba(0,0,0,.55);}
+    .video-info{flex:1;min-width:0;}
+    .video-title{font-size:.88rem;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .video-desc{font-size:.75rem;color:var(--text3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .video-meta{font-size:.72rem;color:var(--text3);margin-top:4px;}
+    .video-card-actions{display:flex;flex-direction:column;gap:.35rem;flex-shrink:0;}
+
+    /* ── Upload modal open state ── */
+    #uploadModal{display:none;}
+    #uploadModal.open .modal-box{animation:modalIn .25s cubic-bezier(.34,1.56,.64,1) both;}
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=DM+Serif+Display:ital@0;1&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<!-- AUTH GUARD -->
+<div id="authGuard">
+  <div class="ag-inner">
+    <div class="ag-logo">अ</div>
+    <div class="ag-txt">Checking login…</div>
+  </div>
+</div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-inner">
+    <div class="loader-logo">अ</div>
+    <div class="loader-text">Adhyayan Classes</div>
+    <div class="loader-bar"><div class="loader-fill"></div></div>
+  </div>
+</div>
+
+<!-- HELP MODAL -->
+<div class="modal-overlay" id="helpModal" onclick="closeModal('helpModal')">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title-row"><span class="modal-icon">❓</span><h3 class="modal-title" data-hi="सहायता" data-en="Help">सहायता</h3></div>
+      <button class="modal-close" onclick="closeModal('helpModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="help-item"><div class="help-icon">🎓</div><div><strong data-hi="कक्षा कैसे चुनें?" data-en="How to choose class?">कक्षा कैसे चुनें?</strong><p data-hi="विषय पेज पर ऊपर 11वीं / 12वीं / JEE / NEET बटन दबाएं।" data-en="On Subjects page, tap 11th / 12th / JEE / NEET button at the top.">विषय पेज पर ऊपर 11वीं / 12वीं / JEE / NEET बटन दबाएं।</p></div></div>
+      <div class="help-item"><div class="help-icon">📄</div><div><strong data-hi="PDF कैसे खोलें?" data-en="How to open PDF?">PDF कैसे खोलें?</strong><p data-hi="किसी भी PDF कार्ड पर टैप करें — नए tab में खुलेगा।" data-en="Tap any PDF card — it opens in a new tab.">किसी भी PDF कार्ड पर टैप करें — नए tab में खुलेगा।</p></div></div>
+      <div class="help-item"><div class="help-icon">📲</div><div><strong data-hi="App Install करें" data-en="Install as App">App Install करें</strong><p data-hi="Android: Chrome ⋮ → Add to Home Screen। iPhone: Share → Add to Home Screen।" data-en="Android: Chrome ⋮ → Add to Home Screen. iPhone: Share → Add to Home Screen.">Android: Chrome ⋮ → Add to Home Screen।</p></div></div>
+      <div class="help-item"><div class="help-icon">📞</div><div><strong data-hi="संपर्क" data-en="Contact">संपर्क</strong><p><a href="tel:6205034322">6205034322</a> / <a href="tel:7004904286">70049 04286</a></p></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal" onclick="closeModal('settingsModal')">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title-row"><span class="modal-icon">⚙️</span><h3 class="modal-title" data-hi="सेटिंग्स" data-en="Settings">सेटिंग्स</h3></div>
+      <button class="modal-close" onclick="closeModal('settingsModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-label" data-hi="डार्क मोड" data-en="Dark Mode">डार्क मोड</div>
+          <div class="setting-sub" data-hi="आंखों के लिए आरामदायक" data-en="Easier on the eyes">आंखों के लिए आरामदायक</div>
+        </div>
+        <button class="toggle-pill" id="darkPill" onclick="toggleDark()"><span class="pill-knob"></span></button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-label" data-hi="भाषा" data-en="Language">भाषा</div>
+          <div class="setting-sub" data-hi="हिंदी या English" data-en="Hindi or English">हिंदी या English</div>
+        </div>
+        <div class="lang-pill-wrap">
+          <button class="lang-pill active" id="pillHi" onclick="setLang('hi')">हिं</button>
+          <button class="lang-pill" id="pillEn" onclick="setLang('en')">EN</button>
+        </div>
+      </div>
+      <div class="setting-row" style="flex-direction:column;align-items:flex-start;gap:.6rem">
+        <div class="setting-info">
+          <div class="setting-label" data-hi="डिफ़ॉल्ट कक्षा" data-en="Default Class">डिफ़ॉल्ट कक्षा</div>
+          <div class="setting-sub" data-hi="विषय पेज पर पहले कौन सी कक्षा दिखे" data-en="Which class appears first on Subjects page">विषय पेज पर पहले कौन सी कक्षा दिखे</div>
+        </div>
+        <div class="setting-class-grid" id="settingClassGrid">
+          <button class="scg-btn active" data-class="11"   onclick="setDefaultClass(this,'11')">11वीं</button>
+          <button class="scg-btn"        data-class="12"   onclick="setDefaultClass(this,'12')">12वीं</button>
+          <button class="scg-btn"        data-class="jee"  onclick="setDefaultClass(this,'jee')">JEE</button>
+          <button class="scg-btn"        data-class="neet" onclick="setDefaultClass(this,'neet')">NEET</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-label" data-hi="Cache साफ़ करें" data-en="Clear Cache">Cache साफ़ करें</div>
+          <div class="setting-sub" data-hi="Offline data हटाएं" data-en="Remove offline data">Offline data हटाएं</div>
+        </div>
+        <button class="btn-danger-sm" onclick="clearCache()"><span data-hi="साफ़ करें" data-en="Clear">साफ़ करें</span></button>
+      </div>
+      <div class="settings-app-info">
+        <span>Adhyayan Classes</span>
+        <span class="app-version">v3.0 · PWA</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <div class="nav-inner">
+    <button class="nav-icon-btn nav-dots-btn" onclick="openSidebar()" title="Menu" id="dotsBtn">⋮</button>
+    <div class="nav-brand" onclick="navigate('home')">
+      <span class="brand-mark">अ</span>
+      <span class="brand-name" data-hi="अध्ययन क्लासेज" data-en="Adhyayan Classes">अध्ययन क्लासेज</span>
+    </div>
+    <div class="nav-links">
+      <a class="nav-link active" data-page="home"     onclick="navigate('home')"     data-hi="होम"  data-en="Home">होम</a>
+      <a class="nav-link"        data-page="subjects" onclick="navigate('subjects')" data-hi="विषय" data-en="Subjects">विषय</a>
+    </div>
+    <div class="nav-actions"></div>
+  </div>
+</nav>
+
+<main id="app">
+
+  <!-- ═══════════ HOME ═══════════ -->
+  <div id="page-home" class="page active">
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-bg">
+        <div class="hero-orb orb-1"></div>
+        <div class="hero-orb orb-2"></div>
+        <div class="grid-lines"></div>
+      </div>
+      <div class="hero-content">
+        <div class="hero-badge">
+          <span class="badge-dot"></span>
+          <span data-hi="अध्ययन क्लासेज · Class 11 &amp; 12" data-en="Adhyayan Classes · Class 11 &amp; 12">अध्ययन क्लासेज · Class 11 &amp; 12</span>
+        </div>
+        <h1 class="hero-title">
+          <span class="title-serif" data-hi="सीखे हंसते खेलते" data-en="Learn with Joy">सीखे हंसते खेलते</span>
+          <span class="title-main" data-hi="अध्ययन क्लासेज" data-en="Adhyayan Classes">अध्ययन क्लासेज</span>
+        </h1>
+        <p class="hero-sub"
+           data-hi="आपकी लगन + हमारी मेहनत = कामयाबी"
+           data-en="Your Dedication + Our Hardwork = Success">
+          आपकी लगन + हमारी मेहनत = कामयाबी
+        </p>
+        <div class="hero-cta">
+          <button class="btn-primary" onclick="navigate('subjects')" data-hi="विषय देखें →" data-en="Browse Subjects →">विषय देखें →</button>
+        </div>
+        <div class="hero-stats">
+          <div class="stat"><span class="stat-num">6</span><span class="stat-lbl" data-hi="विषय" data-en="Subjects">विषय</span></div>
+          <div class="stat-divider"></div>
+          <div class="stat"><span class="stat-num">4</span><span class="stat-lbl" data-hi="कक्षाएं" data-en="Classes">कक्षाएं</span></div>
+          <div class="stat-divider"></div>
+          <div class="stat"><span class="stat-num" data-hi="मुफ़्त" data-en="Free">मुफ़्त</span><span class="stat-lbl" data-hi="हमेशा" data-en="Always">हमेशा</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT SECTION -->
+    <section class="about-section">
+      <div class="container">
+        <div class="section-hdr">
+          <h2 class="section-title" data-hi="हमारे बारे में" data-en="About Us">हमारे बारे में</h2>
+        </div>
+        <div class="tagline-banner">
+          <span data-hi="✨ आपकी लगन + हमारी मेहनत = कामयाबी ✨" data-en="✨ Your Dedication + Our Hardwork = Success ✨">✨ आपकी लगन + हमारी मेहनत = कामयाबी ✨</span>
+        </div>
+        <div class="about-grid">
+          <!-- Institute card -->
+          <div class="about-card">
+            <div class="about-card-hdr">
+              <div class="about-big-icon">🏫</div>
+              <div>
+                <div class="about-card-title" data-hi="अध्ययन क्लासेज" data-en="Adhyayan Classes">अध्ययन क्लासेज</div>
+                <div class="about-card-sub" data-hi="बेगूसराय, बिहार" data-en="Begusarai, Bihar">बेगूसराय, बिहार</div>
+              </div>
+            </div>
+            <div class="about-motto" data-hi="सीखे हंसते खेलते" data-en="Learn with Joy">सीखे हंसते खेलते</div>
+            <div class="info-rows">
+              <div class="info-row"><span class="ir-icon">📞</span><div><div class="ir-label" data-hi="मोबाइल" data-en="Mobile">मोबाइल</div><div class="ir-val"><a href="tel:6205034322">6205034322</a> / <a href="tel:7004904286">70049 04286</a></div></div></div>
+              <div class="info-row"><span class="ir-icon">📚</span><div><div class="ir-label" data-hi="कक्षाएं" data-en="Classes">कक्षाएं</div><div class="ir-val">11th &amp; 12th — PHY · CHEM · BIO · MATHS · HIN · ENG</div></div></div>
+              <div class="info-row"><span class="ir-icon">🎓</span><div><div class="ir-label" data-hi="नामांकन" data-en="Admission">नामांकन</div><div class="ir-val" style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap"><span class="admission-badge" data-hi="खुला है" data-en="OPEN">खुला है</span><span data-hi="12वीं नया बैच: 02-01-2026" data-en="12th New Batch: 02-01-2026">12वीं नया बैच: 02-01-2026</span></div></div></div>
+              <div class="info-row"><span class="ir-icon">📍</span><div><div class="ir-label" data-hi="पता" data-en="Address">पता</div><div class="ir-val" data-hi="पुरानी दुर्गा स्थान, बलिया बाजार, बेगूसराय — 851211" data-en="Purani Durga Sthan, Baliya Bazar, Begusarai — 851211">पुरानी दुर्गा स्थान, बलिया बाजार, बेगूसराय — 851211</div></div></div>
+            </div>
+            <a href="https://maps.google.com/?q=Baliya+Bazar+Begusarai+Bihar" target="_blank" class="map-btn">📍 <span data-hi="Google Maps पर देखें" data-en="View on Maps">Google Maps पर देखें</span></a>
+          </div>
+
+          <!-- Right col -->
+          <div class="about-right-col">
+            <!-- Results -->
+            <div class="about-card">
+              <div class="result-hdr"><span class="trophy-icon">🏆</span><div><div class="about-card-title" data-hi="2025 परिणाम" data-en="2025 Results">2025 परिणाम</div><div class="about-card-sub" data-hi="हमारे टॉपर्स" data-en="Our Toppers">हमारे टॉपर्स</div></div></div>
+              <div class="toppers-list">
+                <div class="topper-row"><div class="topper-rank gold">1</div><div class="topper-info"><div class="topper-name">Shivam Kumar</div><div class="topper-score" data-hi="नं॰ 458" data-en="No. 458">नं॰ 458</div></div><div class="topper-medal">🥇</div></div>
+                <div class="topper-row"><div class="topper-rank silver">2</div><div class="topper-info"><div class="topper-name">Md Adil</div><div class="topper-score" data-hi="नं॰ 455" data-en="No. 455">नं॰ 455</div></div><div class="topper-medal">🥈</div></div>
+              </div>
+            </div>
+            <!-- Team -->
+            <div class="about-card">
+              <div class="about-card-title" style="margin-bottom:.9rem" data-hi="आगाज़ 2.0 — हमारी टीम" data-en="Aagaaz 2.0 — Our Team">आगाज़ 2.0 — हमारी टीम</div>
+              <div class="team-list">
+                <div class="team-row"><div class="team-avatar av-orange">S</div><div><div class="team-name">Shayan Akhtar</div><div class="team-role">D.R. — Director</div></div></div>
+                <div class="team-row"><div class="team-avatar av-blue">M</div><div><div class="team-name">Mohit Kumar</div><div class="team-role">M.D. — Managing Director</div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ═══════════ SUBJECTS PAGE ═══════════ -->
+  <div id="page-subjects" class="page">
+    <div class="subjects-header">
+      <div class="container">
+        <h1 class="page-title" data-hi="विषय" data-en="Subjects">विषय</h1>
+        <!-- Class selector tabs always visible -->
+        <div class="class-tabs-row">
+          <button class="ctab active" data-class="11"   onclick="switchClass(this,'11')">
+            <span class="ctab-num">11<sup data-hi="वीं" data-en="th">वीं</sup></span>
+            <span class="ctab-lbl" data-hi="बोर्ड" data-en="Board">बोर्ड</span>
+          </button>
+          <button class="ctab" data-class="12"   onclick="switchClass(this,'12')">
+            <span class="ctab-num">12<sup data-hi="वीं" data-en="th">वीं</sup></span>
+            <span class="ctab-lbl" data-hi="बोर्ड" data-en="Board">बोर्ड</span>
+          </button>
+          <button class="ctab" data-class="jee"  onclick="switchClass(this,'jee')">
+            <span class="ctab-num">JEE</span>
+            <span class="ctab-lbl">Mains/Adv</span>
+          </button>
+          <button class="ctab" data-class="neet" onclick="switchClass(this,'neet')">
+            <span class="ctab-num">NEET</span>
+            <span class="ctab-lbl">UG</span>
+          </button>
+        </div>
+        <div class="class-desc" id="classDesc"></div>
+      </div>
+    </div>
+    <div class="container">
+      <div class="subjects-grid" id="subjectsGrid"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SUBJECT DETAIL ═══════════ -->
+  <div id="page-subject" class="page">
+    <div class="subject-detail-header" id="subjectHero">
+      <div class="container">
+        <button class="back-btn" onclick="navigate('subjects')">← <span data-hi="वापस" data-en="Back">वापस</span></button>
+        <div class="subject-hero-info">
+          <div class="subject-hero-icon" id="subjectIcon"></div>
+          <div>
+            <h1 class="page-title" id="subjectTitle"></h1>
+            <p class="page-sub" id="subjectDesc"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="container">
+      <div class="section-tabs" id="sectionTabs">
+        <button class="tab-btn active" data-section="recorded"  onclick="switchTab(this,'recorded')">🎬 <span data-hi="रिकॉर्डेड"  data-en="Recorded">रिकॉर्डेड</span></button>
+        <button class="tab-btn"        data-section="notes"    onclick="switchTab(this,'notes')">📝 <span data-hi="नोट्स"    data-en="Notes">नोट्स</span></button>
+        <button class="tab-btn"        data-section="formulas" onclick="switchTab(this,'formulas')">📐 <span data-hi="फॉर्मूले" data-en="Formulas">फॉर्मूले</span></button>
+        <button class="tab-btn"        data-section="diagrams" onclick="switchTab(this,'diagrams')">🖼 <span data-hi="डायग्राम" data-en="Diagrams">डायग्राम</span></button>
+        <button class="tab-btn"        data-section="practice" onclick="switchTab(this,'practice')">✏️ <span data-hi="अभ्यास"   data-en="Practice">अभ्यास</span></button>
+      </div>
+      <div id="pdfPanels"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ ADMIN PANEL ═══════════ -->
+  <div id="page-admin" class="page">
+    <div class="subjects-header">
+      <div class="container">
+        <h1 class="page-title">👑 Admin Panel</h1>
+        <p style="font-size:.82rem;color:var(--text3);margin-top:.3rem;">Invite codes और Content manage करें</p>
+      </div>
+    </div>
+    <div class="container" style="padding-top:1.2rem;padding-bottom:3rem;">
+
+      <!-- Uploaded Content Manager -->
+      <div class="about-card" style="margin-bottom:1.2rem;">
+        <div class="about-card-title" style="margin-bottom:1rem;">📂 Uploaded Content देखें / Delete करें</div>
+        <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:.8rem;">
+          <div style="flex:1;min-width:120px;">
+            <label style="font-size:.75rem;font-weight:600;color:var(--text2);display:block;margin-bottom:.3rem;">Subject</label>
+            <select id="adminUpSubject" style="width:100%;padding:.6rem .8rem;border:1.5px solid var(--border);border-radius:9px;background:var(--surface2);font-family:var(--font);font-size:.82rem;color:var(--text);">
+              <option value="physics">Physics</option>
+              <option value="chemistry">Chemistry</option>
+              <option value="maths">Mathematics</option>
+              <option value="biology">Biology</option>
+              <option value="english">English</option>
+              <option value="hindi">Hindi</option>
+            </select>
+          </div>
+          <div style="min-width:80px;">
+            <label style="font-size:.75rem;font-weight:600;color:var(--text2);display:block;margin-bottom:.3rem;">Class</label>
+            <select id="adminUpClass" style="width:100%;padding:.6rem .8rem;border:1.5px solid var(--border);border-radius:9px;background:var(--surface2);font-family:var(--font);font-size:.82rem;color:var(--text);">
+              <option value="11">11th</option>
+              <option value="12">12th</option>
+              <option value="jee">JEE</option>
+              <option value="neet">NEET</option>
+            </select>
+          </div>
+          <div style="min-width:100px;">
+            <label style="font-size:.75rem;font-weight:600;color:var(--text2);display:block;margin-bottom:.3rem;">Section</label>
+            <select id="adminUpSection" style="width:100%;padding:.6rem .8rem;border:1.5px solid var(--border);border-radius:9px;background:var(--surface2);font-family:var(--font);font-size:.82rem;color:var(--text);">
+              <option value="recorded">Recorded</option>
+              <option value="notes">Notes</option>
+              <option value="formulas">Formulas</option>
+              <option value="diagrams">Diagrams</option>
+              <option value="practice">Practice</option>
+            </select>
+          </div>
+          <button onclick="adminLoadUploads(document.getElementById('adminUpSubject').value, document.getElementById('adminUpClass').value, document.getElementById('adminUpSection').value)"
+            style="padding:.6rem 1.2rem;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;border-radius:9px;font-size:.82rem;font-weight:700;cursor:pointer;white-space:nowrap;">
+            Load
+          </button>
+        </div>
+        <div id="adminUploadList" style="min-height:60px;">
+          <div style="text-align:center;padding:1rem;color:var(--text3);font-size:.85rem;">ऊपर Subject, Class, Section चुनें।</div>
+        </div>
+      </div>
+
+      <!-- Add new code -->
+      <div class="about-card" style="margin-bottom:1.2rem;">
+        <div class="about-card-title" style="margin-bottom:1rem;">➕ नया Invite Code बनाएं</div>
+        <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;">
+          <div style="flex:1;min-width:160px;">
+            <label style="font-size:.75rem;font-weight:600;color:var(--text2);display:block;margin-bottom:.35rem;">Code</label>
+            <input id="newCodeInput" type="text" placeholder="जैसे: BATCH2025A"
+              style="width:100%;padding:.7rem 1rem;border:1.5px solid var(--border);border-radius:10px;
+                     background:var(--surface2);font-family:var(--font);font-size:.88rem;color:var(--text);
+                     outline:none;text-transform:uppercase;letter-spacing:.06em;font-weight:700;"
+              oninput="this.value=this.value.toUpperCase()"/>
+          </div>
+          <button onclick="adminAddCode()"
+            style="padding:.7rem 1.4rem;background:linear-gradient(135deg,var(--accent),var(--accent2));
+                   color:#fff;border:none;border-radius:10px;font-size:.88rem;font-weight:700;
+                   cursor:pointer;white-space:nowrap;box-shadow:0 4px 14px rgba(232,97,26,.3);">
+            Code बनाएं
+          </button>
+        </div>
+        <div id="adminAddMsg" style="margin-top:.7rem;font-size:.8rem;font-weight:600;display:none;"></div>
+      </div>
+
+      <!-- Code list -->
+      <div class="about-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+          <div class="about-card-title">📋 सभी Invite Codes</div>
+          <button onclick="adminLoadCodes()"
+            style="padding:.35rem .8rem;border:1.5px solid var(--border);border-radius:8px;
+                   background:var(--surface2);font-size:.75rem;font-weight:600;color:var(--text2);cursor:pointer;">
+            🔄 Refresh
+          </button>
+        </div>
+        <div id="adminCodeList">
+          <div style="text-align:center;padding:2rem;color:var(--text3);font-size:.85rem;">Loading…</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<!-- ═══════════ SIDEBAR ═══════════ -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-brand">
+      <span class="brand-mark" style="width:34px;height:34px;font-size:.95rem">अ</span>
+      <span style="font-weight:700;font-size:.95rem">Adhyayan Classes</span>
+    </div>
+    <button class="sidebar-close" onclick="closeSidebar()" aria-label="Close">✕</button>
+  </div>
+
+  <!-- User info injected here by auth JS -->
+  <div class="sidebar-user" id="sidebarUser">
+    <div class="sidebar-user-placeholder">
+      <div class="sidebar-avatar-lg">अ</div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-username">Loading…</div>
+        <div class="sidebar-role-tag">—</div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="sidebar-section-label">Navigate</div>
+    <button class="sidebar-item" onclick="navigate('home');closeSidebar()">
+      <span class="si-icon">🏠</span>
+      <span data-hi="होम" data-en="Home">होम</span>
+    </button>
+    <button class="sidebar-item" onclick="navigate('subjects');closeSidebar()">
+      <span class="si-icon">📚</span>
+      <span data-hi="विषय" data-en="Subjects">विषय</span>
+    </button>
+    <button class="sidebar-item" onclick="navigate('home');closeSidebar();setTimeout(()=>{const el=document.querySelector('.about-section');if(el)el.scrollIntoView({behavior:'smooth'})},320)">
+      <span class="si-icon">🏫</span>
+      <span data-hi="हमारे बारे में" data-en="About Us">हमारे बारे में</span>
+    </button>
+  </nav>
+
+  <div class="sidebar-divider"></div>
+
+  <div class="sidebar-nav">
+    <div class="sidebar-section-label">Options</div>
+    <button class="sidebar-item" onclick="openModal('settingsModal');closeSidebar()">
+      <span class="si-icon">⚙️</span>
+      <span data-hi="सेटिंग्स" data-en="Settings">सेटिंग्स</span>
+    </button>
+    <button class="sidebar-item" onclick="openModal('helpModal');closeSidebar()">
+      <span class="si-icon">❓</span>
+      <span data-hi="सहायता" data-en="Help">सहायता</span>
+    </button>
+  </div>
+
+  <div class="sidebar-divider"></div>
+
+  <!-- Logout injected by auth JS -->
+  <div id="sidebarLogout" class="sidebar-nav"></div>
+
+  <div style="margin-top:auto;padding:1.2rem 1.1rem;font-size:.7rem;color:var(--text3);text-align:center">
+    Adhyayan Classes · <span style="background:var(--accent-soft);color:var(--accent);padding:.1rem .4rem;border-radius:4px;font-weight:700">v3.0 PWA</span>
+  </div>
+</aside>
+
+<!-- ═══════════ PDF VIEWER (iframe) ═══════════ -->
+<div class="pdf-viewer-wrap" id="pdfViewerWrap">
+  <!-- Top bar -->
+  <div class="pdf-viewer-bar">
+    <div class="pv-title-wrap">
+      <div class="pv-title" id="pdfViewerTitle">PDF</div>
+    </div>
+    <div class="pv-bar-actions">
+      <!-- Download: opens direct Firebase URL in new tab (CORS-safe) -->
+      <a class="pv-action-btn pv-dl" id="pdfDownloadBtn" href="#" target="_blank" rel="noopener" title="Download">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </a>
+      <!-- Open in browser tab -->
+      <a class="pv-action-btn" id="pdfViewerExtLink" href="#" target="_blank" rel="noopener" title="Browser में खोलें">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </a>
+      <!-- Close -->
+      <button class="pv-action-btn" onclick="closePdfViewer()" title="बंद करें" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- iframe fills remaining height -->
+  <div class="pdf-iframe-wrap" id="pdfCanvasWrap">
+    <div class="pdf-loading" id="pdfLoading">
+      <div class="pv-loader-ring"><div></div><div></div><div></div><div></div></div>
+      <div class="pdf-loading-text">Loading PDF…</div>
+    </div>
+    <iframe
+      id="pdfIframe"
+      style="display:none;width:100%;height:100%;border:none;position:absolute;inset:0;"
+      allowfullscreen
+      title="PDF Viewer">
+    </iframe>
+    <div class="pdf-load-error" id="pdfLoadError">
+      <div class="pv-err-icon">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      <div class="pdf-err-title">PDF नहीं खुली</div>
+      <div class="pdf-err-sub">नीचे button से खोलें।</div>
+      <a class="pvf-open-btn" id="pdfErrLink" href="#" target="_blank" rel="noopener">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        Browser में खोलें
+      </a>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+<script type="module">
+/* ============================================================
+   ADHYAYAN — Auth Integration (index.html)
+   Fast cache-first + offline-safe auth
+   ============================================================ */
+import { auth, db } from "./firebase.js";
+import { onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { doc, getDoc, updateDoc, onSnapshot, setDoc }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+window.ADHYAYAN_ROLE = 'student';
+window.LOCK_STATES   = {};
+
+const AUTH_CACHE_KEY = 'adhyayan-auth-cache';
+
+// ── Step 1: INSTANT — use localStorage cache to hide guard immediately ──
+const cached = (() => { try { return JSON.parse(localStorage.getItem(AUTH_CACHE_KEY)); } catch(e) { return null; } })();
+const isOffline = !navigator.onLine;
+
+if (cached && cached.email) {
+  // We have a cached session — show UI right away, no waiting
+  window.ADHYAYAN_USER = cached;           // partial user object (email, displayName)
+  window.ADHYAYAN_ROLE = cached.role || 'student';
+
+  document.getElementById('authGuard').classList.add('hidden');
+  injectNavAuth(cached, cached.role || 'student');
+  patchPdfCards(cached.role || 'student');
+
+  if (!isOffline) {
+    // Still run live auth in background to verify & refresh role
+    listenLocks();
+  }
+}
+
+// ── Step 2: Firebase auth listener (runs in background if cached, or blocks if not) ──
+onAuthStateChanged(auth, async user => {
+  if (!user) {
+    // Clear cache and redirect
+    localStorage.removeItem(AUTH_CACHE_KEY);
+    sessionStorage.removeItem('adhyayan-role');
+    location.href = "login.html";
+    return;
+  }
+
+  window.ADHYAYAN_USER = user;
+
+  // Fetch fresh role (skip if offline — use cached)
+  let role = cached?.role || sessionStorage.getItem('adhyayan-role') || 'student';
+  if (!isOffline) {
+    try {
+      const snap = await getDoc(doc(db, "users", user.email));
+      if (snap.exists()) role = snap.data().role || 'student';
+    } catch(e) { /* network error — keep cached role */ }
+  }
+
+  window.ADHYAYAN_ROLE = role;
+  sessionStorage.setItem('adhyayan-role', role);
+
+  // Persist to localStorage for next instant load
+  localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({
+    email:       user.email,
+    displayName: user.displayName || '',
+    role:        role,
+    uid:         user.uid
+  }));
+
+  // If we already showed UI from cache, only update role-sensitive parts
+  if (cached && cached.email === user.email) {
+    // Silently update role if it changed (e.g. admin promoted)
+    if (role !== (cached.role || 'student')) {
+      window.ADHYAYAN_ROLE = role;
+      injectNavAuth(user, role);
+      patchPdfCards(role);
+    }
+    return; // UI already shown — done
+  }
+
+  // No cache was available — show UI now (first-ever load)
+  document.getElementById('authGuard').classList.add('hidden');
+  injectNavAuth(user, role);
+  patchPdfCards(role);
+  listenLocks();
+});
+
+// ── Navbar badge + logout ────────────────────────────────────
+function injectNavAuth(user, role) {
+  // Inject user info into sidebar
+  const sidebarUser = document.getElementById('sidebarUser');
+  if (sidebarUser) {
+    const initial = (user.displayName || user.email)[0].toUpperCase();
+    const displayName = user.displayName || user.email.split('@')[0];
+    sidebarUser.innerHTML = `
+      <div class="sidebar-user-placeholder">
+        <div class="sidebar-avatar-lg">${initial}</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-username">${displayName}</div>
+          <div class="sidebar-role-tag ${role === 'admin' ? 'role-admin' : 'role-student'}">
+            ${role === 'admin' ? '👑 Admin' : '🎓 Student'}
+          </div>
+          <div class="sidebar-email">${user.email}</div>
+        </div>
+      </div>`;
+  }
+
+  // Admin nav link in sidebar
+  if (role === 'admin') {
+    const sidebarNav = document.querySelector('.sidebar-nav');
+    if (sidebarNav) {
+      const adminBtn = document.createElement('button');
+      adminBtn.className = 'sidebar-item';
+      adminBtn.innerHTML = '<span class="si-icon">👑</span><span>Admin Panel</span>';
+      adminBtn.onclick = () => { navigate('admin'); closeSidebar(); adminLoadCodes(); };
+      sidebarNav.appendChild(adminBtn);
+    }
+  }
+
+  // Inject logout button into sidebar
+  const sidebarLogout = document.getElementById('sidebarLogout');
+  if (sidebarLogout) {
+    sidebarLogout.innerHTML = `
+      <div class="sidebar-section-label">Account</div>
+      <button class="sidebar-item sidebar-logout" onclick="doLogout()">
+        <span class="si-icon">⏏️</span>
+        <span>Logout</span>
+      </button>`;
+  }
+
+  window.doLogout = async () => {
+    await signOut(auth);
+    sessionStorage.removeItem('adhyayan-role');
+    localStorage.removeItem('adhyayan-auth-cache');
+    location.href = "login.html";
+  };
+}
+
+// ── Firestore lock state listener ────────────────────────────
+function listenLocks() {
+  onSnapshot(doc(db, "settings", "pdfLocks"), snap => {
+    window.LOCK_STATES = snap.exists() ? (snap.data() || {}) : {};
+    // Re-render only the active section if on subject page
+    const p = document.getElementById('page-subject');
+    if (p && p.classList.contains('active') && window.currentSubject) {
+      const sec = window.currentSection || 'recorded';
+      if (sec === 'recorded') {
+        window.loadRecordedVideos?.(window.currentSubject.id, window.currentSubject.classKey);
+      } else {
+        window.loadPdfSection?.(window.currentSubject.id, window.currentSubject.classKey, sec);
+      }
+    }
+  });
+}
+
+// ── Patch pdfCardHTML ─────────────────────────────────────────
+function patchPdfCards(role) {
+  window.pdfCardHTML = function(pdf, index) {
+    const lang    = localStorage.getItem('adhyayan-lang') || 'hi';
+    const name    = lang === 'hi' ? (pdf.titleHi || pdf.title || 'Untitled') : (pdf.title || 'Untitled');
+    const url     = pdf.url || pdf.href || '#';
+    const lockKey = url.replace(/[^a-zA-Z0-9]/g, '_');
+    const isLocked = window.LOCK_STATES[lockKey] === true;
+
+    const lockBadge = isLocked ? `<span class="lock-badge">🔒 Locked</span>` : '';
+
+    const openBtn = isLocked
+      ? `<span class="btn-open" style="cursor:not-allowed;opacity:.55;background:var(--surface3);color:var(--text3);">🔒 Locked</span>`
+      : `<button class="btn-open" onclick="openPdfViewer('${url}','${name.replace(/'/g,"\\'")}',event)">${lang==='hi'?'खोलें':'Open'} →</button>`;
+
+    const adminBtns = role === 'admin' ? `
+      <button class="btn-lock-toggle ${isLocked ? 'locked' : ''}"
+        onclick="window.togglePdfLock('${lockKey}')"
+        title="${isLocked ? 'Unlock' : 'Lock'}">
+        ${isLocked ? '🔓' : '🔒'}
+      </button>
+      ${pdf.id ? `<button class="btn-lock-toggle locked" style="font-size:.65rem;"
+        onclick="window.deleteUpload('${pdf.id}','${pdf._subjectId}','${pdf._classKey}','${pdf._section}','${pdf.storagePath||''}')">
+        🗑
+      </button>` : ''}` : '';
+
+    return `
+      <div class="pdf-card ${isLocked ? 'is-locked' : ''}" style="animation-delay:${index*.035}s">
+        <div class="pdf-icon">📄</div>
+        <div class="pdf-info">
+          <div class="pdf-name" title="${name}">${name}${lockBadge}</div>
+          <div class="pdf-meta">PDF · ${pdf.uploadedAt ? new Date(pdf.uploadedAt.toDate ? pdf.uploadedAt.toDate() : pdf.uploadedAt).toLocaleDateString('hi-IN') : 'PDF'}</div>
+        </div>
+        <div class="pdf-card-actions">
+          ${openBtn}
+          ${adminBtns}
+        </div>
+      </div>`;
+  };
+}
+
+// ── Toggle lock in Firestore ──────────────────────────────────
+window.togglePdfLock = async lockKey => {
+  if (window.ADHYAYAN_ROLE !== 'admin') return;
+  const newVal = !(window.LOCK_STATES[lockKey] === true);
+  try {
+    const ref  = doc(db, "settings", "pdfLocks");
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      await updateDoc(ref, { [lockKey]: newVal });
+    } else {
+      await setDoc(ref, { [lockKey]: newVal });
+    }
+  } catch(e) { console.error('Lock error:', e); }
+};
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(()=>{});
+    });
+  }
+</script>
+
+<!-- ═══════════ UPLOAD MODAL ═══════════ -->
+<div class="modal-overlay" id="uploadModal" onclick="closeUploadModal()">
+  <div class="modal-box" onclick="event.stopPropagation()" style="max-width:420px">
+    <div class="modal-header">
+      <div class="modal-title-row"><span class="modal-icon" id="uploadModalIcon">⬆</span><h3 class="modal-title" id="uploadModalTitle">Upload</h3></div>
+      <button class="modal-close" onclick="closeUploadModal()">✕</button>
+    </div>
+    <div class="modal-body" id="uploadModalBody">
+      <!-- filled dynamically -->
+    </div>
+  </div>
+</div>
+
+<script type="module">
+/* ============================================================
+   UPLOAD + RECORDED CLASSES — Firebase Storage + Firestore
+   ============================================================ */
+import { db }   from "./firebase.js";
+import { getStorage, ref as storageRef, uploadBytesResumable, getDownloadURL }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+import { collection, addDoc, getDocs, deleteDoc, doc, query, orderBy, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const storage = getStorage();
+
+// ── Open upload modal ────────────────────────────────────────
+window.openUploadModal = (subjectId, classKey, section) => {
+  if (window.ADHYAYAN_ROLE !== 'admin') return;
+  const isVideo = section === 'recorded';
+  const modal = document.getElementById('uploadModal');
+  document.getElementById('uploadModalIcon').textContent = isVideo ? '🎬' : '📄';
+
+  const SECTION_LABELS = { recorded:'Recorded Class', notes:'Notes', formulas:'Formula', diagrams:'Diagram', practice:'Practice' };
+  document.getElementById('uploadModalTitle').textContent = `Upload ${SECTION_LABELS[section] || section}`;
+
+  const body = document.getElementById('uploadModalBody');
+  if (isVideo) {
+    body.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:.8rem;">
+        <div>
+          <label style="font-size:.75rem;font-weight:600;color:var(--text2);display:block;margin-bottom:.3rem;">Video Title *</label>
+          <input id="upTitle" type="text" placeholder="जैसे: Chapter 3 — Laws of Motion" style="width:100%;padding:.65rem .9rem;border:1.5px solid var(--border);border-radius:9px;background:var(--surface2);font-family:var(--font);font-size:.85rem;color:var(--text);outline:none;box-sizing:border-box;"/>
+        </div>
+        <div>
+          <label style="font-size:.75rem;font-weight:600;color:var(--text2);display:block;margin-bottom:.3rem;">Description (optional)</label>
+          <textarea id="upDesc" rows="2" placeholder="Short description…" style="width:100%;padding:.65rem .9rem;border:1.5px solid var(--border);border-radius:9px;background:var(--surface2);font-family:var(--font);font-size:.85rem;color:var(--text);outline:none;resize:vertical;box-sizing:border-box;"></textarea>
+        </div>
+        <div>
+          <label style="font-size:.75rem;font-weight:600;color:var(--text2);display:block;margin-bottom:.3rem;">Video File * (MP4, WebM)</label>
+          <input id="upFile" type="file" accept="video/*" style="font-size:.82rem;color:var(--text2);"/>
+        </div>
+        <div id="upProgress" style="display:none;">
+          <div style="height:6px;background:var(--surface3);border-radius:3px;overflow:hidden;">
+            <div id="upProgressBar" style="height:100%;width:0%;background:var(--accent);transition:width .3s;border-radius:3px;"></div>
+          </div>
+          <div id="upProgressTxt" style="font-size:.75rem;color:var(--text2);margin-top:.3rem;text-align:center;">0%</div>
+        </div>
+        <div id="upMsg" style="font-size:.8rem;font-weight:600;display:none;"></div>
+        <button onclick="window.handleUpload('${subjectId}','${classKey}','${section}')"
+          style="padding:.75rem;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;border-radius:10px;font-size:.9rem;font-weight:700;cursor:pointer;">
+          🎬 Video Upload करें
+        </button>
+      </div>`;
+  } else {
+    body.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:.8rem;">
+        <div>
+          <label style="font-size:.75rem;font-weight:600;color:var(--text2);display:block;margin-bottom:.3rem;">Title *</label>
+          <input id="upTitle" type="text" placeholder="जैसे: Chapter 3 Notes" style="width:100%;padding:.65rem .9rem;border:1.5px solid var(--border);border-radius:9px;background:var(--surface2);font-family:var(--font);font-size:.85rem;color:var(--text);outline:none;box-sizing:border-box;"/>
+        </div>
+        <div>
+          <label style="font-size:.75rem;font-weight:600;color:var(--text2);display:block;margin-bottom:.3rem;">PDF File *</label>
+          <input id="upFile" type="file" accept=".pdf,application/pdf" style="font-size:.82rem;color:var(--text2);"/>
+        </div>
+        <div id="upProgress" style="display:none;">
+          <div style="height:6px;background:var(--surface3);border-radius:3px;overflow:hidden;">
+            <div id="upProgressBar" style="height:100%;width:0%;background:var(--accent);transition:width .3s;border-radius:3px;"></div>
+          </div>
+          <div id="upProgressTxt" style="font-size:.75rem;color:var(--text2);margin-top:.3rem;text-align:center;">0%</div>
+        </div>
+        <div id="upMsg" style="font-size:.8rem;font-weight:600;display:none;"></div>
+        <button onclick="window.handleUpload('${subjectId}','${classKey}','${section}')"
+          style="padding:.75rem;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;border-radius:10px;font-size:.9rem;font-weight:700;cursor:pointer;">
+          📄 PDF Upload करें
+        </button>
+      </div>`;
+  }
+  modal.style.display = 'flex';
+  setTimeout(() => modal.classList.add('open'), 10);
+};
+
+window.closeUploadModal = () => {
+  const modal = document.getElementById('uploadModal');
+  modal.classList.remove('open');
+  setTimeout(() => { modal.style.display = 'none'; }, 280);
+};
+
+// ── Handle upload ────────────────────────────────────────────
+window.handleUpload = async (subjectId, classKey, section) => {
+  if (window.ADHYAYAN_ROLE !== 'admin') return;
+  const title = document.getElementById('upTitle')?.value.trim();
+  const desc  = document.getElementById('upDesc')?.value.trim() || '';
+  const file  = document.getElementById('upFile')?.files[0];
+  const msg   = document.getElementById('upMsg');
+  const prog  = document.getElementById('upProgress');
+  const bar   = document.getElementById('upProgressBar');
+  const pTxt  = document.getElementById('upProgressTxt');
+
+  msg.style.display = 'none';
+  if (!title) { msg.style.color='var(--red)'; msg.textContent='⚠️ Title लिखें।'; msg.style.display='block'; return; }
+  if (!file)  { msg.style.color='var(--red)'; msg.textContent='⚠️ File चुनें।'; msg.style.display='block'; return; }
+
+  const isVideo   = section === 'recorded';
+  const folder    = isVideo ? 'videos' : 'pdfs';
+  const path      = `uploads/${subjectId}/${classKey}/${section}/${Date.now()}_${file.name}`;
+  const sRef      = storageRef(storage, path);
+  const uploadTask = uploadBytesResumable(sRef, file);
+
+  prog.style.display = 'block';
+
+  uploadTask.on('state_changed',
+    snap => {
+      const pct = Math.round(snap.bytesTransferred / snap.totalBytes * 100);
+      bar.style.width  = pct + '%';
+      pTxt.textContent = pct + '%';
+    },
+    err => {
+      msg.style.color = 'var(--red)';
+      msg.textContent = '⚠️ Upload failed: ' + err.message;
+      msg.style.display = 'block';
+      prog.style.display = 'none';
+    },
+    async () => {
+      const url = await getDownloadURL(uploadTask.snapshot.ref);
+      // Save metadata to Firestore
+      const colPath = `content/${subjectId}_${classKey}/${section}`;
+      await addDoc(collection(db, colPath), {
+        title,
+        desc,
+        url,
+        storagePath: path,
+        type: isVideo ? 'video' : 'pdf',
+        uploadedAt: serverTimestamp(),
+        uploadedBy: window.ADHYAYAN_USER?.email || 'admin'
+      });
+      prog.style.display = 'none';
+      msg.style.color = 'var(--green)';
+      msg.textContent = '✅ Upload हो गया!';
+      msg.style.display = 'block';
+      setTimeout(() => {
+        window.closeUploadModal();
+        // Reload only the affected section
+        if (section === 'recorded') {
+          window.loadRecordedVideos?.(subjectId, classKey);
+        } else {
+          window.loadPdfSection?.(subjectId, classKey, section);
+        }
+      }, 1000);
+    }
+  );
+};
+
+// ── Load PDF section from Firestore ──────────────────────────
+const PDF_CACHE = 'adhyayan-pdfs-v1';
+
+window.loadPdfSection = async (subjectId, classKey, section) => {
+  const isJeeNeet = classKey === 'jee' || classKey === 'neet';
+  const classKeys = isJeeNeet ? ['11', '12'] : [classKey];
+  const isAdmin   = window.ADHYAYAN_ROLE === 'admin';
+  const listEl    = document.getElementById(`pdfList-${subjectId}-${classKey}-${section}`);
+  if (!listEl) return;
+
+  try {
+    let allItems = [];
+    for (const ck of classKeys) {
+      const q = query(
+        collection(db, `content/${subjectId}_${ck}/${section}`),
+        orderBy('uploadedAt', 'desc')
+      );
+      const snap = await getDocs(q);
+      snap.forEach(d => allItems.push({
+        id: d.id, ...d.data(),
+        _subjectId: subjectId, _classKey: ck, _section: section
+      }));
+    }
+
+    const countEl = document.getElementById(`count-${section}`);
+
+    if (!allItems.length) {
+      listEl.innerHTML = `<div class="no-results"><span>📁</span>${isAdmin ? 'कोई PDF नहीं — Upload button से जोड़ें' : 'अभी कोई फाइल नहीं'}</div>`;
+      if (countEl) countEl.textContent = '0 files';
+      return;
+    }
+
+    if (countEl) countEl.textContent = `${allItems.length} ${allItems.length === 1 ? 'file' : 'files'}`;
+    listEl.innerHTML = allItems.map((pdf, i) => (window.pdfCardHTML)(pdf, i)).join('');
+
+    // ── Cache all PDFs for offline use ──
+    if (navigator.onLine) {
+      const cache = await caches.open(PDF_CACHE);
+      for (const pdf of allItems) {
+        if (!pdf.url) continue;
+        try {
+          const already = await cache.match(pdf.url);
+          if (!already) {
+            const res = await fetch(pdf.url);
+            if (res.ok) await cache.put(pdf.url, res);
+          }
+        } catch(e) { /* skip if one fails */ }
+      }
+    }
+
+  } catch(e) {
+    if (listEl) listEl.innerHTML = `<div class="no-results"><span>⚠️</span>Error: ${e.message}</div>`;
+  }
+};
+
+// ── Load recorded videos ─────────────────────────────────────
+window.loadRecordedVideos = async (subjectId, classKey) => {
+  const listEl = document.getElementById(`videoList-${subjectId}-${classKey}`);
+  if (!listEl) return;
+  const isAdmin = window.ADHYAYAN_ROLE === 'admin';
+  try {
+    const q = query(
+      collection(db, `content/${subjectId}_${classKey}/recorded`),
+      orderBy('uploadedAt', 'desc')
+    );
+    const snap = await getDocs(q);
+    if (snap.empty) {
+      listEl.innerHTML = `<div class="no-results"><span>🎬</span>अभी कोई video नहीं है</div>`;
+      return;
+    }
+    const items = [];
+    snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+    listEl.innerHTML = items.map((v, i) => `
+      <div class="video-card" style="animation-delay:${i*.04}s">
+        <div class="video-thumb-wrap">
+          <video class="video-thumb" src="${v.url}" preload="metadata"
+            onclick="window.openVideoPlayer('${v.url}','${(v.title||'').replace(/'/g,"\\'")}','${(v.desc||'').replace(/'/g,"\\'")}')">
+          </video>
+          <div class="video-play-overlay" onclick="window.openVideoPlayer('${v.url}','${(v.title||'').replace(/'/g,"\\'")}','${(v.desc||'').replace(/'/g,"\\'")}')">▶</div>
+        </div>
+        <div class="video-info">
+          <div class="video-title">${v.title || 'Untitled'}</div>
+          ${v.desc ? `<div class="video-desc">${v.desc}</div>` : ''}
+          <div class="video-meta">🎬 Video${v.uploadedAt ? ' · ' + new Date(v.uploadedAt.toDate ? v.uploadedAt.toDate() : v.uploadedAt).toLocaleDateString('hi-IN') : ''}</div>
+        </div>
+        <div class="video-card-actions">
+          <button class="btn-open" onclick="window.openVideoPlayer('${v.url}','${(v.title||'').replace(/'/g,"\\'")}','${(v.desc||'').replace(/'/g,"\\'")}')">▶ देखें</button>
+          ${isAdmin ? `<button class="btn-lock-toggle locked" onclick="window.deleteUpload('${v.id}','${subjectId}','${classKey}','recorded','${v.storagePath}')">🗑 Delete</button>` : ''}
+        </div>
+      </div>`).join('');
+    // Update count badge
+    const panel = document.getElementById('panel-recorded');
+    const countEl = panel?.querySelector('.panel-count');
+    if (countEl) countEl.textContent = `${items.length} videos`;
+  } catch(e) {
+    if (listEl) listEl.innerHTML = `<div class="no-results"><span>⚠️</span>${e.message}</div>`;
+  }
+};
+
+// ── Video player modal ────────────────────────────────────────
+window.openVideoPlayer = (url, title, desc) => {
+  let overlay = document.getElementById('videoPlayerOverlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'videoPlayerOverlay';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;';
+    document.body.appendChild(overlay);
+  }
+  overlay.innerHTML = `
+    <div style="width:100%;max-width:680px;padding:1rem;box-sizing:border-box;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;">
+        <div style="color:#fff;font-size:.95rem;font-weight:700;flex:1;padding-right:1rem;">${title}</div>
+        <button onclick="document.getElementById('videoPlayerOverlay').remove()" style="background:rgba(255,255,255,.15);border:none;color:#fff;width:34px;height:34px;border-radius:50%;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;">✕</button>
+      </div>
+      ${desc ? `<div style="color:rgba(255,255,255,.65);font-size:.8rem;margin-bottom:.75rem;">${desc}</div>` : ''}
+      <video controls autoplay style="width:100%;border-radius:12px;background:#000;max-height:70vh;" src="${url}"></video>
+    </div>`;
+  overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
+};
+
+// ── Delete uploaded content ──────────────────────────────────
+window.deleteUpload = async (docId, subjectId, classKey, section, storagePath) => {
+  if (window.ADHYAYAN_ROLE !== 'admin') return;
+  if (!confirm('इसे delete करना है?')) return;
+  try {
+    await deleteDoc(doc(db, `content/${subjectId}_${classKey}/${section}`, docId));
+    // Storage delete (best-effort)
+    if (storagePath) {
+      try {
+        const { deleteObject } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js");
+        await deleteObject(storageRef(storage, storagePath));
+      } catch(e) { /* ignore — file may already be gone */ }
+    }
+    // Reload just the affected section
+    if (section === 'recorded') {
+      window.loadRecordedVideos(subjectId, classKey);
+    } else {
+      window.loadPdfSection(subjectId, classKey, section);
+    }
+  } catch(e) { alert('Error: ' + e.message); }
+};
+
+// ── Admin panel: uploaded content manager ────────────────────
+window.adminLoadUploads = async (subjectId, classKey, section) => {
+  const listEl = document.getElementById('adminUploadList');
+  if (!listEl) return;
+  listEl.innerHTML = '<div style="text-align:center;padding:1.2rem;color:var(--text3);font-size:.85rem;">Loading…</div>';
+  try {
+    const q = query(
+      collection(db, `content/${subjectId}_${classKey}/${section}`),
+      orderBy('uploadedAt', 'desc')
+    );
+    const snap = await getDocs(q);
+    if (snap.empty) {
+      listEl.innerHTML = '<div style="text-align:center;padding:1.5rem;color:var(--text3);font-size:.85rem;">कोई item नहीं।</div>';
+      return;
+    }
+    const items = [];
+    snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+    listEl.innerHTML = items.map(v => `
+      <div style="display:flex;align-items:center;gap:.6rem;padding:.7rem .9rem;border-radius:12px;background:var(--surface2);border:1.5px solid var(--border);margin-bottom:.5rem;">
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:.88rem;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${v.title || 'Untitled'}</div>
+          <div style="font-size:.72rem;color:var(--text3);margin-top:2px;">${v.type || 'file'} · ${v.uploadedAt ? new Date(v.uploadedAt.toDate ? v.uploadedAt.toDate() : v.uploadedAt).toLocaleDateString('hi-IN') : '—'}</div>
+        </div>
+        <button onclick="window.deleteUpload('${v.id}','${subjectId}','${classKey}','${section}','${v.storagePath}')"
+          style="padding:.3rem .7rem;border-radius:8px;border:1.5px solid #e53935;background:#fdecea;color:#e53935;font-size:.72rem;font-weight:700;cursor:pointer;">
+          🗑 Delete
+        </button>
+      </div>`).join('');
+  } catch(e) {
+    listEl.innerHTML = `<div style="color:var(--red);font-size:.82rem;padding:.8rem;">Error: ${e.message}</div>`;
+  }
+};
+</script>
+
+<script type="module">
+/* ============================================================
+   ADMIN PANEL — Invite Code Manager
+   ============================================================ */
+import { db } from "./firebase.js";
+import { collection, doc, getDocs, setDoc, updateDoc, deleteDoc }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const ADMIN_EMAIL = 'adhyayan@gmail.com';
+
+function isAdmin() {
+  return window.ADHYAYAN_USER?.email === ADMIN_EMAIL;
+}
+
+// ── Load all codes ────────────────────────────────────────────
+window.adminLoadCodes = async () => {
+  if (!isAdmin()) return;
+  const list = document.getElementById('adminCodeList');
+  list.innerHTML = '<div style="text-align:center;padding:1.5rem;color:var(--text3);font-size:.85rem;">Loading…</div>';
+  try {
+    const snap = await getDocs(collection(db, "inviteCodes"));
+    if (snap.empty) {
+      list.innerHTML = '<div style="text-align:center;padding:2rem;color:var(--text3);font-size:.85rem;">कोई code नहीं है अभी।</div>';
+      return;
+    }
+    const codes = [];
+    snap.forEach(d => codes.push({ id: d.id, ...d.data() }));
+    codes.sort((a,b) => a.id.localeCompare(b.id));
+    list.innerHTML = codes.map(c => `
+      <div style="display:flex;align-items:center;gap:.6rem;padding:.75rem .9rem;
+                  border-radius:12px;background:var(--surface2);border:1.5px solid var(--border);
+                  margin-bottom:.55rem;">
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:.92rem;font-weight:800;letter-spacing:.06em;color:var(--text);font-family:monospace;">
+            ${c.id}
+          </div>
+          <div style="font-size:.72rem;color:var(--text3);margin-top:2px;">
+            ${c.createdAt ? new Date(c.createdAt).toLocaleDateString('hi-IN') : '—'}
+          </div>
+        </div>
+        <span style="padding:.22rem .65rem;border-radius:99px;font-size:.7rem;font-weight:700;
+                     background:${c.active !== false ? 'var(--green-soft)' : '#fdecea'};
+                     color:${c.active !== false ? 'var(--green)' : 'var(--red)'};">
+          ${c.active !== false ? '✓ Active' : '✗ Inactive'}
+        </span>
+        <button onclick="adminToggleCode('${c.id}', ${c.active !== false})"
+          style="padding:.35rem .7rem;border-radius:8px;font-size:.72rem;font-weight:700;cursor:pointer;
+                 border:1.5px solid var(--border);background:var(--surface);color:var(--text2);">
+          ${c.active !== false ? 'Deactivate' : 'Activate'}
+        </button>
+        <button onclick="adminDeleteCode('${c.id}')"
+          style="padding:.35rem .7rem;border-radius:8px;font-size:.72rem;font-weight:700;cursor:pointer;
+                 border:1.5px solid #e53935;background:#fdecea;color:#e53935;">
+          Delete
+        </button>
+      </div>`).join('');
+  } catch(e) {
+    list.innerHTML = `<div style="color:var(--red);font-size:.82rem;padding:1rem;">Error: ${e.message}</div>`;
+  }
+};
+
+// ── Add new code ──────────────────────────────────────────────
+window.adminAddCode = async () => {
+  if (!isAdmin()) return;
+  const input = document.getElementById('newCodeInput');
+  const msg   = document.getElementById('adminAddMsg');
+  const code  = input.value.trim().toUpperCase();
+  msg.style.display = 'none';
+
+  if (!code) {
+    msg.style.color = 'var(--red)'; msg.textContent = '⚠️ Code लिखें।'; msg.style.display = 'block'; return;
+  }
+  if (!/^[A-Z0-9_-]{3,20}$/.test(code)) {
+    msg.style.color = 'var(--red)'; msg.textContent = '⚠️ Only A-Z, 0-9, -, _ allowed (3-20 chars).'; msg.style.display = 'block'; return;
+  }
+
+  try {
+    await setDoc(doc(db, "inviteCodes", code), {
+      active: true,
+      createdAt: new Date().toISOString(),
+      createdBy: ADMIN_EMAIL
+    });
+    input.value = '';
+    msg.style.color = 'var(--green)'; msg.textContent = `✅ "${code}" बन गया!`; msg.style.display = 'block';
+    setTimeout(() => { msg.style.display = 'none'; }, 2500);
+    adminLoadCodes();
+  } catch(e) {
+    msg.style.color = 'var(--red)'; msg.textContent = '⚠️ ' + e.message; msg.style.display = 'block';
+  }
+};
+
+// ── Toggle active/inactive ────────────────────────────────────
+window.adminToggleCode = async (code, currentlyActive) => {
+  if (!isAdmin()) return;
+  try {
+    await updateDoc(doc(db, "inviteCodes", code), { active: !currentlyActive });
+    adminLoadCodes();
+  } catch(e) { alert('Error: ' + e.message); }
+};
+
+// ── Delete code ───────────────────────────────────────────────
+window.adminDeleteCode = async (code) => {
+  if (!isAdmin()) return;
+  if (!confirm(`"${code}" delete करना है?`)) return;
+  try {
+    await deleteDoc(doc(db, "inviteCodes", code));
+    adminLoadCodes();
+  } catch(e) { alert('Error: ' + e.message); }
+};
+</script>
+
+</body>
+</html>
