@@ -447,6 +447,37 @@ window.addEventListener('scroll', () => {
     window.scrollY > 6 ? '0 2px 16px rgba(0,0,0,.1)' : 'none';
 }, { passive: true });
 
+// ── Video upload helpers (size + real format check) ───────────
+const MAX_VIDEO_MB = 1024;
+
+// Reads the file header — does not trust file.name / file.type
+async function sniffVideo(file) {
+  const b = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  if (b[0]===0x1A && b[1]===0x45 && b[2]===0xDF && b[3]===0xA3) return 'mkv'; // webm bhi yahi dikhega
+  if (String.fromCharCode(b[4],b[5],b[6],b[7]) === 'ftyp') return 'mp4';
+  return 'unknown';
+}
+
+// Returns { ok, kind, contentType, sizeMB, warn?, error? }
+async function validateVideoFile(file) {
+  const sizeMB = file.size / 1048576;
+  if (file.size > MAX_VIDEO_MB * 1048576) {
+    return { ok:false, error: t(
+      `फ़ाइल ${sizeMB.toFixed(1)} MB है, limit ${MAX_VIDEO_MB} MB है`,
+      `File is ${sizeMB.toFixed(1)} MB, limit is ${MAX_VIDEO_MB} MB`) };
+  }
+  const kind = await sniffVideo(file);
+  if (kind === 'unknown') {
+    return { ok:false, error: t('Video format support नहीं है', 'Unsupported video format') };
+  }
+  if (kind === 'mkv') {
+    return { ok:true, kind, sizeMB, contentType:'video/x-matroska',
+      warn: t('ये MKV है, कई phones पर play नहीं होगा। MP4 में convert करें।',
+              'This is MKV and may not play on many phones. Convert to MP4.') };
+  }
+  return { ok:true, kind, sizeMB, contentType:'video/mp4' };
+}
+
 // ── Expose globals ────────────────────────────────────────────
 window.navigate           = navigate;
 window.openSubject        = openSubject;
@@ -470,19 +501,7 @@ window.pdfPrevPage        = pdfPrevPage;
 window.pdfNextPage        = pdfNextPage;
 window.pdfZoomIn          = pdfZoomIn;
 window.pdfZoomOut         = pdfZoomOut;
+window.MAX_VIDEO_MB       = MAX_VIDEO_MB;
+window.validateVideoFile  = validateVideoFile;
 // Admin stubs (overridden by admin script module)
-window.adminLoadCodes     = window.adminLoadCodes  || function(){};
-window.adminAddCode       = window.adminAddCode    || function(){};
-window.adminToggleCode    = window.adminToggleCode || function(){};
-window.adminDeleteCode    = window.adminDeleteCode || function(){};
-
-// ── Auth integration: expose internals ───────────────────────
-window.pdfCardHTML     = pdfCardHTML;
-window.renderPDFPanels = renderPDFPanels;
-
-Object.defineProperty(window, 'currentSubject', {
-  get: () => currentSubject, set: (v) => { currentSubject = v; }, configurable: true
-});
-Object.defineProperty(window, 'currentSection', {
-  get: () => currentSection, set: (v) => { currentSection = v; }, configurable: true
-});
+window.adminLoadCodes     = window.
