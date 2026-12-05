@@ -3,8 +3,8 @@
    v10 — Fixed clone errors, PDF offline cache
    ========================================== */
 
-const CACHE_NAME = 'adhyayan-v15';
-const PDF_CACHE  = 'adhyayan-pdfs-v4';
+const CACHE_NAME = 'adhyayan-v16';
+const PDF_CACHE  = 'adhyayan-pdfs-v5';
 
 const PRECACHE = [
   './',
